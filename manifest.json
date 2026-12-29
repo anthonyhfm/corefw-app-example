@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "glow",
+  "name": "Glow",
+  "version": "1.0.0",
+  "author": "Anthony",
+  "compatibility": {
+    "abi": 1,
+    "requires": ["surface", "led.rgb"],
+    "optional": ["aftertouch"]
+  }
+}

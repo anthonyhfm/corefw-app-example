@@ -1,0 +1,31 @@
+[package]
+name = "glow"
+edition = "2024"
+version = "1.0.0"
+publish = false
+autotests = false
+
+[dependencies]
+corefw-app = { path = "framework" }
+
+[profile.dev]
+opt-level = "z"
+debug = 0
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.release]
+opt-level = "z"
+panic = "abort"
+codegen-units = 1
+lto = true
+strip = "none"
+
+[[bin]]
+name = "probe"
+path = "tests/probe.rs"
+required-features = ["probe"]
+
+[features]
+probe = []

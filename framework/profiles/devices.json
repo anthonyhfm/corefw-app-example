@@ -1,0 +1,7 @@
+[
+  {"id":35,"model":"lppmk3","name":"Pro MK3","package":32768,"ram":16384,"xip":false,"caps":11},
+  {"id":3,"model":"lpx","name":"Launchpad X","package":8192,"ram":8192,"xip":false,"caps":15},
+  {"id":19,"model":"mini","name":"Mini MK3","package":8192,"ram":8192,"xip":false,"caps":11},
+  {"id":81,"model":"lpp","name":"Pro","package":8192,"ram":4096,"xip":true,"caps":15},
+  {"id":105,"model":"mk2","name":"MK2","package":8192,"ram":4096,"xip":true,"caps":11}
+]
