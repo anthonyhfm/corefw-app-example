@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import struct
 import subprocess
 from zlib import crc32
@@ -121,6 +122,17 @@ def image(elf):
     return code, text, data, state - len(data), entry - 1, fixes
 
 
+def mode_color(manifest):
+    color = manifest.get("color", "#00ffb0")
+    check(
+        isinstance(color, str)
+        and re.fullmatch(r"#[a-fA-F0-9]{6}", color)
+        and color != "#000000",
+        "color must be a visible #RRGGBB value",
+    )
+    return bytes.fromhex(color[1:])
+
+
 def package(elf, manifest):
     compat = manifest["compatibility"]
     check(
@@ -159,6 +171,7 @@ def package(elf, manifest):
         len(fixes),
         *map(len, fields),
         optional,
+        mode_color(manifest),
         0,
     )[:28]
     return header + struct.pack("<I", crc32(body, crc32(header))) + body
@@ -184,7 +197,7 @@ def main():
     ]
     if args.probe:
         cmd += ["--features", "probe", "--bin", "probe"]
-        manifest.update(id="probe", name="Probe")
+        manifest.update(id="probe", name="Probe", color="#ff0080")
     output = subprocess.check_output(cmd, cwd=ROOT, text=True)
     (binary,) = [
         v["executable"]
@@ -203,7 +216,7 @@ def main():
         print(encoded)
     else:
         print(
-            "CoreFW App Packager\n\n{name} v{version}   Code {code} B   Constants {constants} B   Data {data} B   BSS {bss} B   Fixups {relocations}".format(
+            "CoreFW App Packager\n\n{name} v{version}   {color}   Code {code} B   Constants {constants} B   Data {data} B   BSS {bss} B   Fixups {relocations}".format(
                 **info
             )
         )

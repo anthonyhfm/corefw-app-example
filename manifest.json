@@ -2,6 +2,7 @@
   "schema": 1,
   "id": "glow",
   "name": "Glow",
+  "color": "#00ff80",
   "version": "1.0.0",
   "author": "Anthony",
   "compatibility": {

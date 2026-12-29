@@ -7,6 +7,7 @@ from zlib import crc32
 
 from capp import PROFILES, ROOT, compatibility, parse
 from corefw import PREFIX, Client, decode, encode
+from package import mode_color
 
 
 class SdkTests(unittest.TestCase):
@@ -35,6 +36,17 @@ class SdkTests(unittest.TestCase):
             self.assertIn(
                 "RAM_LIMIT", compatibility(dict(probe, ram=p["ram"] + 1), p)["errors"]
             )
+
+    def test_mode_color(self):
+        self.assertEqual(parse(self.glow)["color"], "#00ff80")
+        self.assertEqual(mode_color({"color": "#ABCdef"}), bytes.fromhex("abcdef"))
+        for color in ("#000000", "#123", "00ff00", "#12345g", 123, None):
+            with self.assertRaisesRegex(ValueError, "color"):
+                mode_color({"color": color})
+        legacy = bytearray(self.glow)
+        legacy[25:28] = bytes(3)
+        pack_into("<I", legacy, 28, crc32(legacy[32:], crc32(legacy[:28])))
+        self.assertEqual(parse(legacy)["color"], "#" + mode_color({}).hex())
 
     def test_corruption(self):
         bad = bytearray(self.probe)

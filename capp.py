@@ -9,7 +9,7 @@ from zlib import crc32
 ROOT = Path(__file__).resolve().parent
 PROFILES = json.loads((ROOT / "framework/profiles/devices.json").read_text())
 CAPS = {"surface": 1, "led.rgb": 2, "aftertouch": 4, "midi": 8}
-HEADER = struct.Struct("<4s4B6H5B3xI")
+HEADER = struct.Struct("<4s4B6H5B3sI")
 ID = re.compile(r"[a-z0-9_-]{1,32}")
 
 
@@ -19,13 +19,12 @@ def parse(blob):
     magic, fmt, abi, models, required, image, text, data, bss, entry, fixes, *tail = (
         HEADER.unpack_from(blob)
     )
-    lengths, optional, checksum = tail[:4], tail[4], tail[5]
+    lengths, optional, rgb, checksum = tail[:4], tail[4], tail[5], tail[6]
     start = (32 + sum(lengths) + 7) & ~7
     if (
         magic != b"CAPP"
         or fmt != 1
         or abi != 1
-        or any(blob[25:28])
         or not 1 <= models <= 31
         or required & ~15
         or not all(lengths)
@@ -56,6 +55,7 @@ def parse(blob):
         raise ValueError("invalid ID")
     return dict(
         **fields,
+        color="#" + rgb.hex() if any(rgb) else "#00ffb0",
         root_collision=any(
             blob[i : i + 4] == b"ROOT" for i in range(0, len(blob), 2048)
         ),

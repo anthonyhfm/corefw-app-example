@@ -22,13 +22,15 @@ Der Packager baut das Release-ELF mit Cargo.lock, prüft dessen Segmente und Rel
 - `python3 send.py dist/glow.capp --check --json` prüft Gerät, RAM und freien Speicher ohne Schreibzugriff.
 - Bei mehreren Geräten wählst du mit `--device lppmk3|lpx|mini|lpp|mk2` ein Modell oder mit `--port "…"` den genauen Namen des MIDI-Ausgangs. Der DAW-Port ist für die Dateiverwaltung gesperrt.
 - `INSTALLED` bestätigt Dateigröße und CRC nach dem atomaren Commit. `UNCHANGED` spart einen weiteren Flash-Schreibvorgang. Bei `BUSY` beende die aktive App über Setup. Eine abgebrochene Verbindung gibt die Schreibsperre nach spätestens zehn Sekunden Inaktivität frei.
-- Öffne Setup (Pro-Modelle per Setup-Taste, sonst Taste 95 halten), wähle das türkise Pad **32** und verlasse Setup. Starte die erste App unten links auf **11**. Die unteren sieben Reihen folgen der Reihenfolge von `LIST /apps`. **81** und **88** blättern. Rot meldet einen fehlgeschlagenen Start. Setup beendet die App. Nach einem Neustart bleibt sie installiert und wartet auf manuelle Auswahl.
+- Öffne Setup (Pro-Modelle per Setup-Taste, sonst Taste 95 halten). Die installierten Apps folgen in Katalogreihenfolge direkt auf die eingebauten Modi. Die erste App liegt auf dem Pro MK3 auf **21**, auf dem X auf **22** und auf Mini MK3, Pro und MK2 auf **31**. Wähle ihr Pad und verlasse Setup, um sie zu starten. Bei Platzmangel blättern **35** und **38** durch die Custom Apps.
 
 **Installiere ausschließlich vertrauenswürdige Apps.** Während keine Custom App läuft, kann ein angeschlossener MIDI-Host ohne weitere Bestätigung Apps und App-Daten schreiben und löschen. Beim Start läuft der Code mit den Rechten der Firmware. Ein Fehler oder eine Endlosschleife kann das Gerät bis zum Neustart blockieren.
 
 ## Eigene App
 
-Passe `manifest.json` und `src/main.rs` an. Die ID bestimmt den Dateinamen und muss aus 1–32 Zeichen aus `a-z`, `0-9`, `_` oder `-` bestehen. Der Anzeigename darf UTF-8 enthalten. Unter `compatibility.requires` und `optional` stehen die Fähigkeiten `surface`, `led.rgb`, `midi` und `aftertouch`. Nur bei Bedarf schränkt z. B. `"devices": ["lpx", "lpp"]` innerhalb von `compatibility` die Modelle ein.
+Passe `manifest.json` und `src/main.rs` an. Das optionale Feld `"color": "#00ff80"` auf oberster Ebene bestimmt die Farbe des Modus in Setup. Verwende sechs Hexziffern nach dem Rautezeichen. Schwarz (`#000000`) ist für leere Pads reserviert. Ohne Angabe ist die Farbe Türkis (`#00ffb0`). Der gewählte Modus leuchtet in der angegebenen Farbe, die anderen sind gedimmt.
+
+Die ID bestimmt den Dateinamen und muss aus 1–32 Zeichen aus `a-z`, `0-9`, `_` oder `-` bestehen. Der Anzeigename darf UTF-8 enthalten. Unter `compatibility.requires` und `optional` stehen die Fähigkeiten `surface`, `led.rgb`, `midi` und `aftertouch`. Nur bei Bedarf schränkt z. B. `"devices": ["lpx", "lpp"]` innerhalb von `compatibility` die Modelle ein.
 
 ```rust
 #![no_std]
@@ -52,7 +54,7 @@ impl App for Glow {
 
 Alle sieben Methoden des [App-Traits](framework/src/lib.rs) sind optional. `app!(Typ, Initialwert)` erzeugt eine Instanz mit konstantem Initialwert. Die Firmware initialisiert sie bei jedem Start neu.
 
-- `on_enter` und `on_exit` umschließen den Lebenszyklus. `host.exit()` fordert die Rückkehr zur App-Auswahl an.
+- `on_enter` und `on_exit` umschließen den Lebenszyklus. `host.exit()` fordert die Rückkehr zum Performance-Modus an.
 - `on_surface` erhält den rotierten logischen Index, `on_surface_raw` anschließend den physischen. Nutze `host.led()` für logische Farben, Paletten, Flash und Pulse und `host.driver()` für die direkte Treiberausgabe.
 - `on_aftertouch` erhält Index und Druckwert auf unterstützten Modellen. Prüfe optionale Funktionen mit `host.capabilities()`. Die Modellkennung liefert `host.driver().device_id()`.
 - `on_midi` empfängt kurze MIDI-Ereignisse. `host.driver().send_midi(MidiPort::Midi, &[0x90, 60, 100])` reiht eine Nachricht ein. Ausgabe funktioniert auf Midi und Daw, bis 135 Byte einschließlich SysEx-Rahmen. Prüfe den booleschen Rückgabewert bei voller Queue.
