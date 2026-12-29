@@ -7,7 +7,7 @@ Glow ist eine eigenständig kompilierbare Rust-App für CoreFW. Ein gedrücktes 
 Installiere rustup und Python mit venv (getestet mit Python 3.12). Rustup liest beim ersten Build die gepinnte Toolchain und installiert das Thumb-Target. Für die Übertragung brauchst du CoreFW mit Custom-Apps-Unterstützung auf dem Launchpad und einen zugänglichen USB-MIDI-Port.
 
 ```sh
-git clone <repo> corefw-app-example
+git clone git@github.com:anthonyhfm/corefw-app-example.git
 cd corefw-app-example
 python3 -m venv .venv
 . .venv/bin/activate
