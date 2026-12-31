@@ -15,4 +15,15 @@ impl App for Glow {
         let color = if event.pressed { 0x00ff80 } else { 0 };
         host.led().set(event.index, color);
     }
+
+    fn on_sysex(&mut self, host: &mut AppHost<'_>, payload: &[u8]) -> bool {
+        let &[pad, on @ 0..=1] = payload else {
+            return false;
+        };
+        if !(11..=88).contains(&pad) || !(1..=8).contains(&(pad % 10)) {
+            return false;
+        }
+        host.led().set(pad, if on == 1 { 0x00ff80 } else { 0 });
+        true
+    }
 }

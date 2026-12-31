@@ -51,6 +51,16 @@ impl App for Probe {
     fn on_midi(&mut self, h: &mut AppHost<'_>, e: MidiEvent) {
         h.driver().send_midi(e.port, &[e.status, e.data1, e.data2]);
     }
+    fn on_sysex(&mut self, h: &mut AppHost<'_>, payload: &[u8]) -> bool {
+        if payload.is_empty() {
+            h.exit();
+        }
+        h.capabilities().sysex()
+            && payload
+                .iter()
+                .enumerate()
+                .all(|(i, &v)| v == (i & 127) as u8)
+    }
     fn on_surface(&mut self, h: &mut AppHost<'_>, e: SurfaceEvent) {
         h.led().set(e.index, COLORS[(e.index & 3) as usize]);
         if e.pressed && e.index == 44 {

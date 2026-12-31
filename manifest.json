@@ -8,6 +8,6 @@
   "compatibility": {
     "abi": 1,
     "requires": ["surface", "led.rgb"],
-    "optional": ["aftertouch"]
+    "optional": ["aftertouch", "sysex"]
   }
 }

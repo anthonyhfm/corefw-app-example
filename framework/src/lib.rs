@@ -37,6 +37,11 @@ pub trait App {
     fn on_surface(&mut self, host: &mut AppHost<'_>, event: SurfaceEvent) {}
     fn on_surface_raw(&mut self, host: &mut AppHost<'_>, event: SurfaceEvent) {}
     fn on_midi(&mut self, host: &mut AppHost<'_>, event: MidiEvent) {}
+    /// Addressed USB-MIDI payload without framing or app ID. Return true
+    /// to acknowledge acceptance. Declare "sysex" in the manifest to opt in.
+    fn on_sysex(&mut self, host: &mut AppHost<'_>, payload: &[u8]) -> bool {
+        false
+    }
     fn on_aftertouch(&mut self, host: &mut AppHost<'_>, event: AftertouchEvent) {}
     fn on_tick(&mut self, host: &mut AppHost<'_>) {}
 }
@@ -61,6 +66,9 @@ impl Capabilities {
     }
     pub fn midi(self) -> bool {
         self.0 & 8 != 0
+    }
+    pub fn sysex(self) -> bool {
+        self.0 & abi::CAP_SYSEX as u32 != 0
     }
 }
 impl AppHost<'_> {
@@ -171,6 +179,14 @@ pub unsafe fn dispatch<T: App>(state: *mut T, api: *const HostV1, kind: u32, dat
         ),
         5 => app.on_aftertouch(&mut h, AftertouchEvent { index, value }),
         6 => app.on_tick(&mut h),
+        abi::EVENT_SYSEX => {
+            // SAFETY: CoreFW lends the descriptor and payload for this call.
+            let msg = unsafe { &*(data as *const abi::SysEx) };
+            let payload = unsafe { core::slice::from_raw_parts(msg.ptr, msg.len as usize) };
+            if !app.on_sysex(&mut h, payload) {
+                return abi::REJECTED | h.exit as u32;
+            }
+        }
         _ => return 2,
     }
     h.exit as u32

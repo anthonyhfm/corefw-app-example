@@ -5,7 +5,7 @@ import unittest
 from struct import pack_into
 from zlib import crc32
 
-from capp import PROFILES, ROOT, compatibility, parse
+from capp import CAPS, PROFILES, ROOT, compatibility, parse
 from corefw import PREFIX, Client, decode, encode
 from package import mode_color
 
@@ -66,6 +66,55 @@ class SdkTests(unittest.TestCase):
         for invalid in [b"\x00", b"\x04\x00", b"\x00\x80"]:
             with self.assertRaises(ValueError):
                 decode(invalid)
+
+    def test_sysex_capability(self):
+        glow = parse(self.glow)
+        old = dict(PROFILES[0], caps=11)
+        self.assertIn("sysex", compatibility(glow, old)["unavailable_optional"])
+        required = dict(glow, required=glow["required"] | CAPS["sysex"])
+        self.assertEqual(compatibility(required, old)["missing"], ["sysex"])
+
+    def test_app_sysex(self):
+        frames = []
+
+        def exchange(frame, expected):
+            frames.append(frame)
+            self.assertEqual(expected, PREFIX + b"\x07\x01" + frame[8:9])
+            return expected + b"\x00\xf7"
+
+        client = Client(exchange)
+        client.send_app("glow", [44, 1])
+        self.assertEqual(
+            frames[0],
+            bytes.fromhex("F0 00 20 29 02 7F 06 01 01 04 67 6C 6F 77 2C 01 F7"),
+        )
+        client.send_app("a" * 32, bytes([127]) * 557)
+        self.assertEqual(len(frames[1]), 600)
+        for app_id in ("", "a" * 33, "Glow", "glow.capp", "ä"):
+            with self.assertRaises(ValueError):
+                client.send_app(app_id)
+        for payload in ([128], [247], bytes(586)):
+            with self.assertRaises(ValueError):
+                client.send_app("glow", payload)
+        self.assertEqual(len(frames), 2)
+
+    def test_app_reply(self):
+        for status, error in ((1, RuntimeError), (2, RuntimeError), (3, ValueError)):
+            with self.assertRaises(error):
+                Client(lambda _, p, code=status: p + bytes([code, 247])).send_app(
+                    "glow"
+                )
+        with self.assertRaises(ValueError):
+            Client(lambda *_: PREFIX + b"\x07\x01\x02\x00\xf7").send_app("glow")
+        calls = []
+
+        def timeout(*args):
+            calls.append(args)
+            raise TimeoutError()
+
+        with self.assertRaises(TimeoutError):
+            Client(timeout).send_app("glow")
+        self.assertEqual(len(calls), 1)
 
     def test_lost_ack(self):
         frames = []

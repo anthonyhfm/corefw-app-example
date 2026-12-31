@@ -1,11 +1,11 @@
-"""CoreFW file management v1. The transport exchanges complete SysEx frames."""
+"""CoreFW files and addressed app messages over USB-MIDI SysEx."""
 
 import time
 from contextlib import ExitStack, contextmanager
 from struct import pack, unpack, unpack_from
 from zlib import crc32
 
-from capp import PROFILES, compatibility, parse
+from capp import ID, PROFILES, compatibility, parse
 
 PREFIX = bytes.fromhex("F0 00 20 29 02 7F")
 CAPABILITY = PREFIX + bytes.fromhex("02 01 F7")
@@ -82,6 +82,30 @@ class Client:
     def __init__(self, exchange):
         self.exchange = exchange
         self.seq = 0
+
+    def send_app(self, app_id, payload=b""):
+        """Send one 7-bit payload. A timeout leaves acceptance unknown."""
+        if not ID.fullmatch(app_id):
+            raise ValueError("invalid app ID")
+        address = app_id.encode("ascii")
+        payload = bytes(payload)
+        if len(address) + len(payload) + 11 > 600 or any(v > 127 for v in payload):
+            raise ValueError("invalid app SysEx payload")
+        self.seq = (self.seq + 1) % 128
+        tag = bytes((1, self.seq))
+        frame = (
+            PREFIX + b"\x06" + tag + bytes([len(address)]) + address + payload + b"\xf7"
+        )
+        expected = PREFIX + b"\x07" + tag
+        reply = self.exchange(frame, expected)
+        if len(reply) != 11 or not reply.startswith(expected) or reply[-1] != 247:
+            raise ValueError("invalid app reply")
+        if reply[9] == 1:
+            raise RuntimeError(f"no active SysEx receiver for {app_id}")
+        if reply[9] == 2:
+            raise RuntimeError(f"{app_id} rejected the payload")
+        if reply[9] != 0:
+            raise ValueError("unknown app status")
 
     def request(self, op, payload=b""):
         self.seq = (self.seq + 1) % 128

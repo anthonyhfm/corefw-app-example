@@ -8,7 +8,7 @@ from zlib import crc32
 
 ROOT = Path(__file__).resolve().parent
 PROFILES = json.loads((ROOT / "framework/profiles/devices.json").read_text())
-CAPS = {"surface": 1, "led.rgb": 2, "aftertouch": 4, "midi": 8}
+CAPS = {"surface": 1, "led.rgb": 2, "aftertouch": 4, "midi": 8, "sysex": 16}
 HEADER = struct.Struct("<4s4B6H5B3sI")
 ID = re.compile(r"[a-z0-9_-]{1,32}")
 
@@ -26,7 +26,7 @@ def parse(blob):
         or fmt != 1
         or abi != 1
         or not 1 <= models <= 31
-        or required & ~15
+        or required & ~sum(CAPS.values())
         or not all(lengths)
         or not entry + 2 <= text <= image
         or entry % 2
